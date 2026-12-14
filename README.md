@@ -50,4 +50,4 @@
 - v3.1 — 6장 배경을 모두 Gemini 픽셀아트 배경으로 교체하고, 4~6장 보스(문빙·허저·하후연) 전용 스프라이트를 추가했습니다.
 
 ## 효과음 출처
-칼·창·방패·말 소리는 0 A.D. (Wildfire Games, https://www.wildfiregames.com/) 의 효과음으로, CC BY-SA 3.0 라이선스입니다. 자세한 내용은 .
+칼·창·방패·말 소리는 0 A.D. (Wildfire Games, https://www.wildfiregames.com/) 의 효과음으로, CC BY-SA 3.0 라이선스입니다. 자세한 내용은 `tools/sfx/CREDITS.txt`.
