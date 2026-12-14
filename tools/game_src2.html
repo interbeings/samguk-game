@@ -529,7 +529,8 @@ function updPlayer(){
   if(p.comboT>0&&--p.comboT===0)p.combo=0;
   p.mp=Math.min(100,p.mp+.025);
   if(p.horse>0&&p.st!=='dead'){   // 적토마: 60초 동안 빠르게 달리고, 부딪히는 적을 짓밟는다
-    if(--p.horse===0){horseRun={x:p.x,face:p.face||1,t:0};texts.push({x:p.x,y:p.y-170,s:'적토마가 떠났다',c:'#ffcf8a',life:60});}
+    if(--p.horse===0){horseRun={x:p.x,face:p.face||1,t:0};SFX.jump();if(!p.air){p.vy=-7;p.air=true;}   // 1분이 지나면 내려서 말은 떠난다
+      texts.push({x:p.x,y:p.y-170,s:'적토마가 떠났다',c:'#ffcf8a',life:70});}
     else if(Math.abs(p.vx)>2&&!p.air)for(const e of enemies){if(e.trT>0){e.trT--;continue;}
       if(e.dead||e.air||Math.abs(e.x-p.x)>72)continue;e.trT=40;dust(e.x,GY,4);
       hitEnemy(e,{dmg:10,kx:9,ky:-8,stun:40,brk:1,shake:4},p.vx>0?1:-1);}
@@ -803,10 +804,10 @@ function updItems(){
   const S=STAGES[G.stage];
   if(!G.horseGiven&&SETS.horse&&cam.lock===null&&player.x-W*.4>=S.horseAt){G.horseGiven=true;
     items.push({k:'horse',x:Math.min(cam.x+W-150,player.x+430),y:GY,vy:0,t:0});texts.push({x:player.x+300,y:GY-190,s:'적토마가 나타났다!',c:'#ffcf8a',life:90});}
-  if(horseRun){horseRun.x+=horseRun.face*9;horseRun.t++;if(horseRun.t>120)horseRun=null;}
+  if(horseRun){horseRun.t++;if(horseRun.t>24)horseRun.x+=horseRun.face*10;if(horseRun.t>140)horseRun=null;}
 }
 let horseRun=null;
-const RIDE_HIP=48,RIDE_CUT=14;
+const RIDE_HIP=50;
 const HSEAT={'0_0':102,'0_1':115,'0_2':117,'0_3':114,'1_0':120,'1_1':120,'1_3':119};   // 프레임별 안장 높이(그림 기준)
 function sparks(x,y,c,n){for(let i=0;i<n;i++){const a=rnd(0,Math.PI*2),s=rnd(2,8);parts.push({k:'spark',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(10,22),c});}}
 function dust(x,y,n,c='#d8c8a8'){for(let i=0;i<n;i++)parts.push({k:'dust',x:x+rnd(-20,20),y:y-rnd(0,8),vx:rnd(-1.5,1.5),vy:rnd(-1.6,-.3),life:rnd(18,32),max:32,r:rnd(5,10),c});}
@@ -1145,10 +1146,10 @@ function drawPlayer(){
     if(p.horse<240&&(G.t>>3)&1)ctx.globalAlpha=.6;
     const seat=HSEAT[hf]*HORSE_H/150,ry=hy-seat+RIDE_HIP;
     spr('horse',hf,sx,hy,p.face,HORSE_H,blink?.5:1);ctx.globalAlpha=1;
-    ctx.save();ctx.beginPath();ctx.rect(sx-260,0,520,hy-seat+RIDE_CUT);ctx.clip();
-    spr(HERO.set,fr,sx,ry,p.face,HH(),blink?.35:1);
+    spr(HERO.set,fr,sx,ry,p.face,HH(),blink?.35:1);   // 장수 전체를 말 위에 — 다리가 말 옆구리로 내려온다
     if(p.st==='hurt')spr('w_'+HERO.set,fr,sx,ry,p.face,HH(),.55);
-    ctx.restore();return;}
+    if(p.horse<=300){const n=Math.ceil(p.horse/60);txt('적토마가 떠나기까지 '+n+'초',sx,hy-seat-HH()+RIDE_HIP-14,16,n<=3?'#ff9a6a':'#ffcf8a','center',FT);}
+    return;}
   spr(HERO.set,fr,sx,p.y+bob,p.face,HH(),blink?.35:1);
   if(p.st==='hurt')spr('w_'+HERO.set,fr,sx,p.y,p.face,HH(),.55);
 }
@@ -1243,7 +1244,7 @@ function render(){
     if(it.k==='horse'){shadow(x,GY,70);spr('horse',(it.t>>5)&1?'1_1':'1_0',x,it.y,-1,HORSE_H);
       if((G.t>>4)&1)txt('▼ 적토마 — 다가가면 탑승',x,it.y-HORSE_H-18,15,'#ffcf8a','center',FT);continue;}
     if(it.t>760&&(it.t>>2)&1)continue;it.k==='bun'?drawBun(x,it.y):drawWine(x,it.y);}
-  if(horseRun)spr('horse','0_'+((G.t/4|0)%4),horseRun.x-cam.x,GY,horseRun.face,HORSE_H,Math.max(0,1-horseRun.t/120));
+  if(horseRun)spr('horse',horseRun.t<24?'1_2':'0_'+((G.t/4|0)%4),horseRun.x-cam.x,GY,horseRun.face,HORSE_H,Math.max(0,Math.min(1,(140-horseRun.t)/40)));   // 앞발 들고 울부짖은 뒤 달려 나감
   const sorted=enemies.slice().sort((a,b)=>(b.dead-a.dead)||((a.boss?1:0)-(b.boss?1:0)));
   for(const e of sorted){if(e.boss)drawBoss(e);else drawFoe(e);}
   for(const f of fxs)if(f.k==='ghost')spr('w_'+HERO.set,f.f,f.x-cam.x,f.y,f.face,HH(),.3*(1-f.t/f.life));
