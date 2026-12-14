@@ -133,34 +133,34 @@ const SFXDATA=__SFX__;
 const SBUF={};
 function loadSfx(){for(const k in SFXDATA){try{const b=atob(SFXDATA[k].split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
   AC.decodeAudioData(u.buffer,buf=>{SBUF[k]=buf;},()=>{});}catch(e){}}}
-function play(names,v=1,rate=1,loop=false){   // 여러 개 중 하나를 골라 음높이를 조금씩 바꿔 틀면 매번 다르게 들린다
+function play(names,v=1,rate=1,loop=false,delay=0){   // 여러 개 중 하나를 골라 음높이를 조금씩 바꿔 틀면 매번 다르게 들린다
   if(!AC||muted)return null;const k=Array.isArray(names)?names[Math.random()*names.length|0]:names,b=SBUF[k];if(!b)return null;
   const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;s.loop=loop;s.playbackRate.value=rate*(loop?1:.93+Math.random()*.14);g.gain.value=v;
-  s.connect(g);g.connect(master);s.start();return{s,g};}
-const CLASH=['clash1','clash2','clash3','clash4','clash5','clash6'],SHIELD=['shield1','shield2','shield3','shield4'],NEIGH=['neigh1','neigh2','neigh3'];
+  s.connect(g);g.connect(master);s.start(AC.currentTime+delay);return{s,g};}
+const RING=['ring4','ring5','ring6','ring7','ring8','ring9'],CLASH=['clash1','clash2','clash3','clash4','clash5','clash6'],SHIELD=['shield1','shield2','shield3','shield4'],NEIGH=['neigh1','neigh2','neigh3'];
 let gallopSnd=null;
 function gallop(on){   // 말발굽 '처거척' 반복 소리
   if(on&&!gallopSnd&&!muted)gallopSnd=play('gallop',.55,1,true);
   if((!on||muted)&&gallopSnd){const g=gallopSnd;gallopSnd=null;try{g.g.gain.setTargetAtTime(0,AC.currentTime,.06);g.s.stop(AC.currentTime+.3);}catch(e){}}}
 function drum(d,v){tone(95,.35,'sine',.45*v,42,d);noise(.08,.15*v,220,1,d);}
 const SFX={
-  swing(){play('shing',.35)||metal(1650,.24,.1);},                         // 칼날 '스릉'
-  eswing(){play('shing',.2)||metal(1400,.18,.06);},
-  heavy(){if(!play(['clashbig1','clashbig2'],.75))metal(720,.55,.16);tone(90,.3,'sine',.2,45);},   // 큰 무기가 맞부딪혀 '쨍—' 울림
-  hit(){if(!play(CLASH,.65))metal(980,.34,.15);play(['flesh1','flesh2'],.3);},   // 칼·창이 칼·창과 부딪힘
+  swing(){play(RING,.42)||metal(1650,.24,.1);},                             // 칼날이 '챙' 하고 날카롭게 울림
+  eswing(){play(RING,.22)||metal(1400,.18,.06);},
+  heavy(){if(!play(['clashbig1','clashbig2'],.7))metal(720,.55,.16);play(RING,.5);},   // 큰 무기가 맞부딪혀 '쨍—' 길게 울림
+  hit(){if(!play(CLASH,.6))metal(980,.34,.15);play(RING,.45);play(['flesh1','flesh2'],.22);},   // 칼·창이 칼·창과 '챙강' 부딪힘
   clang(){if(!play(SHIELD,.75))metal(1250,.42,.15);play(['shieldw1','shieldw2'],.35);},   // 칼·창이 방패에 막힘
   neigh(){play(NEIGH,.8)||tone(640,.55,'sawtooth',.08,380);},   // 말 울음
   hurt(){tone(260,.22,'sawtooth',.15,90);},
   jump(){tone(300,.1,'sine',.12,520);},
   arrow(){noise(.14,.2,3000,3,0,6500);},
   bow(){tone(420,.08,'triangle',.12,220);noise(.12,.22,2500,3,0,7000);},
-  special(){tone(160,.7,'sawtooth',.16,900);noise(.7,.35,300,.7,0,5000);tone(80,.6,'sine',.35,40,.25);},
-  roar(){tone(120,.9,'sawtooth',.25,70);tone(180,.9,'square',.1,90);noise(.9,.4,250,.6,0,900);drum(0,1.3);},
+  special(){if(play(['cast1','cast2'],.7)){play(['unsheath','unsheath2'],.55);play(['boom','boom2'],.7,1,false,.35);}else{tone(160,.7,'sawtooth',.16,900);noise(.7,.35,300,.7,0,5000);}},   // 필살기: 기 모으는 소리 → 칼 뽑는 소리 → 쾅
+  roar(){if(play('rumble',.85)){play(['boom','boom2'],.75,.9);play('crack',.4,.8,false,.1);}else{tone(120,.9,'sawtooth',.25,70);drum(0,1.3);}},   // 장비의 호통: 땅울림 + 쾅
   pickup(){tone(660,.08,'triangle',.2);tone(990,.14,'triangle',.2,null,.08);},
   die(){tone(220,.6,'sawtooth',.18,40);},
   boss(){tone(110,1.1,'sawtooth',.14,104);tone(55,1.1,'sine',.3);drum(0,1);drum(.35,1);drum(.7,1.2);},
   clear(){[523,659,784,1046].forEach((f,i)=>tone(f,.3,'triangle',.18,null,i*.13));},
-  thunder(){noise(.5,.45,900,.6,0,180);tone(70,.5,'sawtooth',.2,30);},
+  thunder(){if(play('crack',.8))play(['boom','boom2'],.6,1,false,.05);else noise(.5,.45,900,.6,0,180);},   // 하늘에서 내리치는 벼락·화살비
   deny(){tone(180,.1,'square',.1,150);},
   move(){tone(700,.05,'triangle',.12);},
   pick(){tone(523,.1,'triangle',.18);tone(784,.18,'triangle',.18,null,.09);}

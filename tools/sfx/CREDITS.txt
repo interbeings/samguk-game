@@ -4,3 +4,7 @@
   라이선스: Creative Commons Attribution-Share Alike 3.0 (CC BY-SA 3.0)
   https://creativecommons.org/licenses/by-sa/3.0/
   원본 파일을 22kHz 모노 MP3로 바꾸고 음량을 맞췄음 (바꾼 파일도 CC BY-SA 3.0).
+- 날카로운 칼날 울림(ring*), 칼 뽑는 소리(unsheath*), 필살기 소리(cast*, powerup, boom*, crack, rumble):
+  Superpowers asset packs (Sparklin Labs / Pixel-boy) — https://github.com/sparklinlabs/superpowers-asset-packs
+  라이선스: CC0 1.0 (퍼블릭 도메인)
+- clash* 는 위 0 A.D. 소리에서 낮은 소리를 깎고 높은 소리를 키워 더 날카롭게 바꾼 것.
