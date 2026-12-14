@@ -1,0 +1,6 @@
+효과음 출처 / Sound credits
+- 칼·창 부딪히는 소리, 방패 소리, 말 울음, 말발굽 소리:
+  0 A.D. (Wildfire Games) — https://www.wildfiregames.com/
+  라이선스: Creative Commons Attribution-Share Alike 3.0 (CC BY-SA 3.0)
+  https://creativecommons.org/licenses/by-sa/3.0/
+  원본 파일을 22kHz 모노 MP3로 바꾸고 음량을 맞췄음 (바꾼 파일도 CC BY-SA 3.0).

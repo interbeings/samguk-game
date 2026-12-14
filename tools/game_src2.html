@@ -108,7 +108,7 @@ cv.addEventListener('pointerdown',e=>{audioInit();
 let AC=null,master=null,muted=false,bgmOn=true,noiseBuf=null,bgmT=0,bgmStep=0,bgmNote=4;
 function audioInit(){
   if(AC){if(AC.state==='suspended')AC.resume();return;}
-  try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.5;master.connect(AC.destination);}catch(e){}
+  try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.5;master.connect(AC.destination);loadSfx();}catch(e){}
 }
 function tone(f,d,type='square',v=.2,f2=null,delay=0){
   if(!AC||muted)return;const t=AC.currentTime+delay;
@@ -128,15 +128,28 @@ function noise(d,v=.2,freq=1500,q=1,delay=0,f2=null){
 }
 /* 쇠붙이 소리: 맑게 울리는 금속 배음(1 : 2.76 : 5.4 : 8.9)을 겹치고 짧은 마찰음을 더한다 */
 function metal(f,d,v,delay=0){for(const[r,a]of[[1,1],[2.76,.55],[5.4,.35],[8.93,.2]])tone(f*r,d/(1+r*.35),'sine',v*a,null,delay);noise(.035,v*1.3,6000,1.5,delay);}
+/* 녹음된 효과음 (0 A.D., CC BY-SA 3.0 — tools/sfx/CREDITS.txt) */
+const SFXDATA=__SFX__;
+const SBUF={};
+function loadSfx(){for(const k in SFXDATA){try{const b=atob(SFXDATA[k].split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+  AC.decodeAudioData(u.buffer,buf=>{SBUF[k]=buf;},()=>{});}catch(e){}}}
+function play(names,v=1,rate=1,loop=false){   // 여러 개 중 하나를 골라 음높이를 조금씩 바꿔 틀면 매번 다르게 들린다
+  if(!AC||muted)return null;const k=Array.isArray(names)?names[Math.random()*names.length|0]:names,b=SBUF[k];if(!b)return null;
+  const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;s.loop=loop;s.playbackRate.value=rate*(loop?1:.93+Math.random()*.14);g.gain.value=v;
+  s.connect(g);g.connect(master);s.start();return{s,g};}
+const CLASH=['clash1','clash2','clash3','clash4','clash5','clash6'],SHIELD=['shield1','shield2','shield3','shield4'],NEIGH=['neigh1','neigh2','neigh3'];
+let gallopSnd=null;
+function gallop(on){   // 말발굽 '처거척' 반복 소리
+  if(on&&!gallopSnd&&!muted)gallopSnd=play('gallop',.55,1,true);
+  if((!on||muted)&&gallopSnd){const g=gallopSnd;gallopSnd=null;try{g.g.gain.setTargetAtTime(0,AC.currentTime,.06);g.s.stop(AC.currentTime+.3);}catch(e){}}}
 function drum(d,v){tone(95,.35,'sine',.45*v,42,d);noise(.08,.15*v,220,1,d);}
 const SFX={
-  swing(){metal(1650,.24,.1);noise(.07,.1,5000,2,0,8000);},                 // 칼날이 '챙' 하고 울림
-  eswing(){metal(1400,.18,.06);},
-  heavy(){metal(720,.55,.16);noise(.06,.3,2600,1);tone(90,.3,'sine',.26,45);},   // 큰 무기 '쾅—'
-  hit(){metal(980,.34,.15);noise(.04,.32,3400,1.2);tone(140,.09,'square',.07,60);},   // 쇠와 쇠가 부딪힘
-  clang(){metal(1250,.42,.15);noise(.05,.25,5200,2);},
-  clop(v=1){noise(.035,.34*v,1100,2.5);tone(320,.05,'sine',.22*v,140);},   // 말발굽 '척'
-  neigh(){tone(640,.55,'sawtooth',.08,380);tone(660,.5,'square',.035,400,.03);noise(.45,.1,1500,2,0,900);},   // 말 울음
+  swing(){play('shing',.35)||metal(1650,.24,.1);},                         // 칼날 '스릉'
+  eswing(){play('shing',.2)||metal(1400,.18,.06);},
+  heavy(){if(!play(['clashbig1','clashbig2'],.75))metal(720,.55,.16);tone(90,.3,'sine',.2,45);},   // 큰 무기가 맞부딪혀 '쨍—' 울림
+  hit(){if(!play(CLASH,.65))metal(980,.34,.15);play(['flesh1','flesh2'],.3);},   // 칼·창이 칼·창과 부딪힘
+  clang(){if(!play(SHIELD,.75))metal(1250,.42,.15);play(['shieldw1','shieldw2'],.35);},   // 칼·창이 방패에 막힘
+  neigh(){play(NEIGH,.8)||tone(640,.55,'sawtooth',.08,380);},   // 말 울음
   hurt(){tone(260,.22,'sawtooth',.15,90);},
   jump(){tone(300,.1,'sine',.12,520);},
   arrow(){noise(.14,.2,3000,3,0,6500);},
@@ -532,13 +545,14 @@ function updPlayer(){
   if(p.inv>0)p.inv--;
   if(p.comboT>0&&--p.comboT===0)p.combo=0;
   p.mp=Math.min(100,p.mp+.025);
+  gallop(p.horse>0&&p.st!=='dead'&&Math.abs(p.vx)>2&&!p.air);
   if(p.horse>0&&p.st!=='dead'){   // 적토마: 60초 동안 빠르게 달리고, 부딪히는 적을 짓밟는다
     if(--p.horse===0){horseRun={x:p.x,face:p.face||1,t:0};SFX.neigh();if(!p.air){p.vy=-7;p.air=true;}   // 1분이 지나면 내려서 말은 떠난다
       texts.push({x:p.x,y:p.y-170,s:'적토마가 떠났다',c:'#ffcf8a',life:70});}
     else if(Math.abs(p.vx)>2&&!p.air)for(const e of enemies){if(e.trT>0){e.trT--;continue;}
       if(e.dead||e.air||Math.abs(e.x-p.x)>72)continue;e.trT=40;dust(e.x,GY,4);
       hitEnemy(e,{dmg:10,kx:9,ky:-8,stun:40,brk:1,shake:4},p.vx>0?1:-1);}
-    if(Math.abs(p.vx)>2&&!p.air){if(G.t%6===0)dust(p.x-p.face*50,GY,2,'#d8c090');const ph=G.t%24;if(ph===0||ph===5||ph===10)SFX.clop(ph?.75:1);}}   // 말발굽 '처-거-척'
+    if(Math.abs(p.vx)>2&&!p.air){if(G.t%6===0)dust(p.x-p.face*50,GY,2,'#d8c090');}}
   if(p.st==='dead'){phys(p);p.vx*=.92;p.deadT++;return;}
   if(p.spBuf>0)p.spBuf--;
   if(p.st==='hurt'){
@@ -807,8 +821,8 @@ function updItems(){
   items=items.filter(i=>!i.gone);
   const S=STAGES[G.stage];
   if(!G.horseGiven&&SETS.horse&&cam.lock===null&&player.x-W*.4>=S.horseAt){G.horseGiven=true;
-    items.push({k:'horse',x:Math.min(cam.x+W-150,player.x+430),y:GY,vy:0,t:0});texts.push({x:player.x+300,y:GY-190,s:'적토마가 나타났다!',c:'#ffcf8a',life:90});}
-  if(horseRun){horseRun.t++;if(horseRun.t>24)horseRun.x+=horseRun.face*10;if(horseRun.t>140)horseRun=null;}
+    items.push({k:'horse',x:Math.min(cam.x+W-150,player.x+430),y:GY,vy:0,t:0});texts.push({x:player.x+300,y:GY-190,s:'적토마가 나타났다!',c:'#ffcf8a',life:90});SFX.neigh();}
+  if(horseRun){if(horseRun.t===20)SFX.neigh();horseRun.t++;if(horseRun.t>24)horseRun.x+=horseRun.face*10;if(horseRun.t>140)horseRun=null;}
 }
 let horseRun=null;
 const RIDE_HIP=50;
@@ -923,6 +937,7 @@ const TYPE_SPD=.9;   // 글자가 찍히는 속도 (글자/프레임)
 function storyChars(){return STAGES[G.stage].story.join('').length;}
 function cardX(i){return (W-(HEROES.length*CARD.w+(HEROES.length-1)*CARD.gap))/2+i*(CARD.w+CARD.gap);}
 function tick(){
+  if(gallopSnd&&(G.mode!=='play'||G.paused||!player||player.horse<=0))gallop(false);
   G.t++;bgmTick();
   if(P.mute)muted=!muted;
   const tap=tapPos;tapPos=null;

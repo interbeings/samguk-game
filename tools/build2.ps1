@@ -30,6 +30,8 @@ if (Test-Path "$s\bg_meta.json") {
   }
 }
 $bgJson = '{' + ($bgParts -join ',') + '}'
-$html = [IO.File]::ReadAllText("$s\game_src2.html", [Text.Encoding]::UTF8).Replace('__SETS__', $json).Replace('__BGS__', $bgJson)
+$sfxParts = @(); Get-ChildItem "$s\sfx\*.mp3" | Sort-Object Name | ForEach-Object { $sfxParts += ('"' + $_.BaseName + '":"data:audio/mpeg;base64,' + [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)) + '"') }
+$sfxJson = '{' + ($sfxParts -join ',') + '}'
+$html = [IO.File]::ReadAllText("$s\game_src2.html", [Text.Encoding]::UTF8).Replace('__SETS__', $json).Replace('__BGS__', $bgJson).Replace('__SFX__', $sfxJson)
 [IO.File]::WriteAllText($out, $html, (New-Object Text.UTF8Encoding $false))
 (Get-Item $out).Length

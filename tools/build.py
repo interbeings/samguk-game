@@ -18,5 +18,8 @@ meta=json.load(open(f'{s}/bg_meta.json',encoding='utf-8-sig'))
 for n,v in meta.items():
     f=f'{s}/bg_{n}.jpg'
     if os.path.exists(f):bg.append('"%s":{"src":"%s","gy":%s}'%(n,B64(f,'image/jpeg'),v))
-html=open(f'{s}/game_src2.html',encoding='utf-8-sig',newline='').read().replace('__SETS__',js).replace('__BGS__','{'+','.join(bg)+'}')
+sfx=[]
+for f in sorted(os.listdir(f'{s}/sfx')):
+    if f.endswith('.mp3'):sfx.append('"%s":"%s"'%(f[:-4],B64(f'{s}/sfx/{f}','audio/mpeg')))
+html=open(f'{s}/game_src2.html',encoding='utf-8-sig',newline='').read().replace('__SETS__',js).replace('__BGS__','{'+','.join(bg)+'}').replace('__SFX__','{'+','.join(sfx)+'}')
 open(sys.argv[1],'w',encoding='utf-8',newline='').write(html);print(os.path.getsize(sys.argv[1]))
