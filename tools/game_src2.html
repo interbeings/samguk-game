@@ -300,6 +300,18 @@ function spr(key,name,x,y,face,hpx,alpha=1,comp){
   ctx.drawImage(ATL[key],f[0],f[1],f[2],f[3],-f[4],-f[5],f[2],f[3]);ctx.restore();
 }
 
+/* 걷는 다리: 허리 아래를 앞다리·뒷다리 두 쪽으로 나눠 가위처럼 번갈아 기울인다 */
+function sprLegs(key,name,x,y,face,hpx,alpha,ph,hip=.42,amp=.32){
+  const S=SETS[SETOF[key]];if(!S)return;const f=S.f[name];if(!f||!ATL[key])return;
+  const sc=hpx/S.h,lh=Math.round(f[3]*hip),top=f[3]-lh,k=Math.sin(ph)*amp,img=ATL[key];
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(Math.round(x),Math.round(y));ctx.scale(face*S.face*sc,sc);
+  ctx.drawImage(img,f[0],f[1],f[2],top+1,-f[4],-f[5],f[2],top+1);   // 허리 위
+  const hy=-f[5]+top;
+  for(const[x0,w,kk]of[[0,f[4],-k],[f[4],f[2]-f[4],k]]){if(w<=0)continue;   // 뒷다리, 앞다리
+    ctx.save();ctx.translate(0,hy);ctx.transform(1,0,kk,1,0,0);ctx.drawImage(img,f[0]+x0,f[1]+top,w,lh,-f[4]+x0,0,w,lh);ctx.restore();}
+  ctx.restore();
+}
+
 /* ================= 장수 ================= */
 function gridAtk(r,extra){
   return Object.assign({
@@ -825,7 +837,7 @@ function updItems(){
   if(horseRun){if(horseRun.t===20)SFX.neigh();horseRun.t++;if(horseRun.t>24)horseRun.x+=horseRun.face*10;if(horseRun.t>140)horseRun=null;}
 }
 let horseRun=null;
-const RIDE_HIP=50;
+const RIDE_HIP=74;   // 엉덩이를 안장에 붙이고 다리는 말 옆구리를 따라 배까지 내려오게
 const HSEAT={'0_0':102,'0_1':115,'0_2':117,'0_3':114,'1_0':120,'1_1':120,'1_3':119};   // 프레임별 안장 높이(그림 기준)
 function sparks(x,y,c,n){for(let i=0;i<n;i++){const a=rnd(0,Math.PI*2),s=rnd(2,8);parts.push({k:'spark',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rnd(10,22),c});}}
 function dust(x,y,n,c='#d8c8a8'){for(let i=0;i<n;i++)parts.push({k:'dust',x:x+rnd(-20,20),y:y-rnd(0,8),vx:rnd(-1.5,1.5),vy:rnd(-1.6,-.3),life:rnd(18,32),max:32,r:rnd(5,10),c});}
@@ -855,13 +867,13 @@ function stageClear(){G.mode='clear';G.ct=0;G.bonus=Math.round(player.hp)*30;G.s
 function nextStage(){
   G.carryHP=Math.min(player.maxhp,player.hp+MAXHP()*.5);G.carryMP=player.mp;G.stage++;
   if(G.stage>=STAGES.length){G.mode='ending';G.ct=0;saveHi();clearSave();return;}
-  G.mode='camp';G.ct=0;G.csel=0;G.cmsg='';G.cmsgT=0;saveGame();   // 장 사이에 군영(상점)에 들른다
+  G.mode='camp';G.ct=0;G.csel=campRows().length-1;G.cmsg='';G.cmsgT=0;saveGame();   // 처음엔 '출진'에 맞춰 두어 Enter 한 번으로 바로 시작   // 장 사이에 군영(상점)에 들른다
 }
 function leaveCamp(){saveGame();applyLoadout();loadStage();G.mode='story';G.ct=0;}
 function continueGame(d){
   G.sel=Math.max(0,HEROES.findIndex(h=>h.id===d.hero));HERO=HEROES[G.sel];
   Object.assign(G,{score:d.score,stage:d.stage,pts:d.pts,wl:d.wl,own:d.own.slice(),eq:d.eq,hpUp:d.hpUp,carryHP:d.carryHP,carryMP:d.carryMP});
-  applyLoadout();bgmOn=true;G.mode='camp';G.ct=0;G.csel=0;G.cmsg='';G.cmsgT=0;
+  applyLoadout();bgmOn=true;G.mode='camp';G.ct=0;G.csel=campRows().length-1;G.cmsg='';G.cmsgT=0;
 }
 /* ---- 군영: 무기 강화 · 필살기 구매 ---- */
 const CAMP_Y=112,CAMP_H=52;
@@ -1169,7 +1181,8 @@ function drawPlayer(){
     if(p.st==='hurt')spr('w_'+HERO.set,fr,sx,ry,p.face,HH(),.55);
     if(p.horse<=300){const n=Math.ceil(p.horse/60);txt('적토마가 떠나기까지 '+n+'초',sx,hy-seat-HH()+RIDE_HIP-14,16,n<=3?'#ff9a6a':'#ffcf8a','center',FT);}
     return;}
-  spr(HERO.set,fr,sx,p.y+bob,p.face,HH(),blink?.35:1);
+  if(p.st==='walk')sprLegs(HERO.set,fr,sx,p.y+bob,p.face,HH(),blink?.35:1,p.x*.085);
+  else spr(HERO.set,fr,sx,p.y+bob,p.face,HH(),blink?.35:1);
   if(p.st==='hurt')spr('w_'+HERO.set,fr,sx,p.y,p.face,HH(),.55);
 }
 function bossFrame(e){
@@ -1189,7 +1202,7 @@ function drawBoss(e){
   const fr=bossFrame(e);
   if(e.armorT>0){ctx.save();ctx.globalCompositeOperation='lighter';circle(sx,e.y-70,70,'rgba(255,60,30,.15)');ctx.restore();}
   const bob=e.st==='walk'?-Math.abs(Math.sin(e.anim*.18))*3:0;
-  spr(e.set,fr,sx,e.y+bob,e.face,BOSS_H);
+  if(e.st==='walk'&&!e.air)sprLegs(e.set,fr,sx,e.y+bob,e.face,BOSS_H,1,e.x*.07);else spr(e.set,fr,sx,e.y+bob,e.face,BOSS_H);
   if(e.flash>0)spr('w_'+e.set,fr,sx,e.y+bob,e.face,BOSS_H,.6);
   else if(e.st==='wind'&&(e.t>>2)&1)spr('w_'+e.set,fr,sx,e.y+bob,e.face,BOSS_H,.28);
 }
@@ -1209,7 +1222,7 @@ function drawFoe(e){
   if(e.dead&&e.deadT>55&&(e.deadT>>2)&1)return;
   shadow(sx,e.y,e.type==='captain'?30:24);
   const fr=foeFrame(e),hp=e.type==='captain'?FOE_H*1.12:FOE_H;
-  spr('foe'+STAGES[G.stage].foe,fr,sx,e.y,e.face,hp);
+  if(e.st==='walk'&&!e.dead&&!e.air)sprLegs('foe'+STAGES[G.stage].foe,fr,sx,e.y,e.face,hp,1,e.x*.1);else spr('foe'+STAGES[G.stage].foe,fr,sx,e.y,e.face,hp);
   if(e.flash>0)spr('w_foe',fr,sx,e.y,e.face,hp,.65);
   else if((e.st==='wind'||e.st==='draw')&&(e.t>>2)&1)spr('w_foe',fr,sx,e.y,e.face,hp,.3);
   if(!e.dead&&e.hp<e.max){const bw=40;R('rgba(0,0,0,.5)',sx-bw/2,e.y-e.h-14,bw,5);R('#e04a3a',sx-bw/2,e.y-e.h-14,bw*e.hp/e.max,5);}
