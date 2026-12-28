@@ -264,7 +264,7 @@ function prepSet(k,img){
   const g=c.getContext('2d');g.drawImage(img,0,0);ATL[k]=c;SETOF[k]=k;
   const d=g.getImageData(0,0,c.width,c.height);
   ATL['w_'+k]=recolor(d,()=>[255,255,255]);SETOF['w_'+k]=k;
-  if(k==='foe')FOE_CLOTH.forEach((col,i)=>{ATL['foe'+i]=recolor(d,clothSwap(col));SETOF['foe'+i]='foe';});
+  if(k==='foe'||k==='xfoe')FOE_CLOTH.forEach((col,i)=>{ATL[k+i]=recolor(d,clothSwap(col));SETOF[k+i]=k;});   // 초록 옷을 장마다 다른 군대 색으로
 }
 function hueShift(deg){
   const h0=deg/360;
@@ -493,6 +493,7 @@ const XS=[
  ['독룡동','건흥 3년 (225)','독룡동','독 안개를 뚫어라','mountain',7,['독 안개가 자욱한 계곡, 독룡동.','맹획의 아내 축융부인이 비수를 들고 앞을 막는다.','불의 신의 후예라 불리는 여장부다.'],['불의 신의 후예를 얕보지 마라!','안개도 칼날도 우리를 막지 못한다!'],'축융부인','boss4',300],
  ['가정','건흥 6년 (228)','가정','북벌의 갈림길','mountain',3,['드디어 위나라를 치는 북벌이 시작되었다.','군량길의 요충지 가정을 지켜야 한다.','위나라 명장 장합이 산 아래를 에워쌌다.'],['산 위에 진을 치다니, 어리석구나!','이 산은 우리가 지킨다!'],'위나라 명장 장합','boss6',180],
  ['오장원','건흥 12년 (234)','오장원','마지막 결전','gate',3,['다섯 번째 북벌, 오장원에 큰 별이 흔들린다.','위나라 대도독 사마의가 마침내 직접 나섰다.','천하의 운명을 건 마지막 싸움이 시작된다.'],['천하의 끝은 이 사마중달이 정한다!','의(義)의 칼로 이 난세를 끝내겠다!'],'위나라 대도독 사마의','boss5',260]];
+const NEWFOE=[[3,'axe'],[6,'dual'],[9,'mace'],[12,'blade'],[15,'hammer']];   // [처음 나오는 장(0부터), 종류]
 const ORDER=['b0','x0','b1','x1','x2','x3','b2','x4','x5','x6','x7','x8','b3','b4','x9','x10','x11','x12','x13','x14','b5','x15','x16','x17','x18','x19','x20','x21','x22','x23'];
 const STAGES=ORDER.map((o,i)=>{let S;
   if(o[0]==='b')S=Object.assign({},BASE_STAGES[+o.slice(1)]);
@@ -508,6 +509,9 @@ const STAGES=ORDER.map((o,i)=>{let S;
   const sp0=S.len-W;S.len=W+sp0*2;   // 한 장의 길이를 2배로 — 뒤 절반에 적 무리를 한 번 더
   S.waves=S.waves.concat(S.waves.map((w,k)=>({at:w.at+sp0,list:w.list.slice(1).concat(w.list.slice(0,1))})));
   S.horseAt=sp0-260;   // 앞 절반이 끝날 즈음 적토마가 나타난다
+  const unl=NEWFOE.filter(([s0])=>i>=s0).map(([,t])=>t);   // 이 장까지 풀린 새 병사들을 적 무리에 섞는다
+  if(unl.length){S.waves=S.waves.map((w,k)=>({at:w.at,list:w.list.map((t,j)=>t!=='archer'&&t!=='captain'&&hash(i*131+k*17+j)<.42?unl[Math.floor(hash(i*7+k*3+j*5+1)*unl.length)]:t)}));
+    const deb=NEWFOE.find(([s0])=>s0===i);if(deb){S.waves[0].list[0]=deb[1];S.waves[0].list[1]=deb[1];S.debut=deb[1];}}
   const B=S.boss=Object.assign({},S.boss);   // 30장에 맞춰 보스가 차례로 강해진다
   B.hp=Math.round((260+i*30+(i>=20?(i-20)*20:0))*(i===ORDER.length-1?1.35:1));B.spd=Math.min(2.9,1.6+i*.035);B.aggr=Math.min(1.9,.85+i*.035);
   return S;});
@@ -675,7 +679,7 @@ function hitEnemy(e,h,dir){
 function kill(e,dir){
   e.dead=true;e.deadT=0;e.vy=-7;e.air=true;e.vx=dir*4;e.hp=0;
   addScore(e.boss?5000:e.type==='captain'?800:300);
-  const gp=e.boss?1000:e.type==='captain'?80:20;G.pts+=gp;if(gp>=80)texts.push({x:e.x,y:e.y-e.h-40,s:'군공 +'+gp+'P',c:'#9ff3ff',life:50});
+  const gp=e.boss?1000:e.type==='captain'?80:e.heavy?40:e.fset?30:20;G.pts+=gp;if(gp>=80)texts.push({x:e.x,y:e.y-e.h-40,s:'군공 +'+gp+'P',c:'#9ff3ff',life:50});
   if(!e.boss&&(e.type==='captain'||Math.random()<.13))
     items.push({k:Math.random()<.6?'bun':'wine',x:e.x,y:e.y-40,vy:-6,t:0});
   if(e.boss){
@@ -691,7 +695,13 @@ const ETYPES={
   spear:  {hp:34,w:40,h:92,spd:1.5,reach:80,dmg:7,row:0},
   archer: {hp:24,w:40,h:90,spd:1.3,reach:0,dmg:6,row:1},
   shield: {hp:55,w:46,h:94,spd:1.0,reach:66,dmg:6,row:2},
-  captain:{hp:110,w:56,h:116,spd:1.25,reach:100,dmg:12,row:3,heavy:1}
+  captain:{hp:110,w:56,h:116,spd:1.25,reach:100,dmg:12,row:3,heavy:1},
+  /* 3장마다 새로 등장하는 병사 (xfoe 그림) */
+  axe:    {hp:60, w:44,h:96, spd:1.15,reach:92, dmg:11,row:0,heavy:1,fset:'xfoe',nm:'도끼병',desc:'묵직하게 내려찍는다'},
+  mace:   {hp:80, w:48,h:98, spd:.95, reach:96, dmg:12,row:1,heavy:1,fset:'xfoe',nm:'철퇴병',desc:'맞으면 넘어진다',sc:1.05},
+  hammer: {hp:115,w:54,h:108,spd:.8,  reach:100,dmg:14,row:2,heavy:1,fset:'xfoe',nm:'망치병',desc:'땅을 내리쳐 충격파를 보낸다',quake:1,sc:1.15},
+  dual:   {hp:46, w:40,h:94, spd:1.9, reach:78, dmg:6, row:3,fset:'xfoe',nm:'쌍칼병',desc:'두 번 연달아 벤다',dual:1},
+  blade:  {hp:40, w:38,h:92, spd:2.6, reach:125,dmg:8, row:4,fset:'xfoe',nm:'여성 검객',desc:'순식간에 파고들어 찌른다',lunge:1}
 };
 function newEnemy(type,x){
   const b=ETYPES[type],hp=Math.round(b.hp*(1+G.stage*.05));   // 뒤 장으로 갈수록 적이 강해진다
@@ -737,10 +747,13 @@ function updEnemy(e){
   const reach=e.reach;
   if(e.st==='walk'||e.st==='idle'){
     if(ad>reach-8&&!pdead){e.x+=Math.sign(dx)*e.spd;e.st='walk';}
-    else{e.st='idle';if(e.cd<=0&&!pdead&&attackers()<2){e.st='wind';e.t=e.heavy?36:28;}}
+    else{e.st='idle';if(e.cd<=0&&!pdead&&attackers()<2){e.st='wind';e.t=e.lunge?18:e.dual?22:e.heavy?36:28;}}
   }else if(e.st==='wind'){
-    if(--e.t<=0){e.st='strike';e.t=14;e.struck=false;SFX.eswing();if(e.heavy)e.vx=e.face*3;}
+    if(--e.t<=0){e.st='strike';e.t=e.dual?22:14;e.struck=false;SFX.eswing();if(e.heavy)e.vx=e.face*3;
+      if(e.lunge)e.vx=e.face*12;   // 여성 검객: 앞으로 확 파고든다
+      if(e.quake){projs.push({k:'quake',from:'e',x:e.x+e.face*70,y:GY,vx:e.face*7,life:70,face:e.face});cam.shake=Math.max(cam.shake,5);dust(e.x+e.face*70,GY,8);}}   // 망치병: 충격파
   }else if(e.st==='strike'){
+    if(e.dual&&e.t===10){e.struck=false;SFX.eswing();}   // 쌍칼병: 두 번째 칼
     if(e.t>7&&!e.struck){if(enemyHitPlayer(e,15,reach+14,-95,-15,e.dmg))e.struck=true;}
     if(--e.t<=0){e.st='idle';e.cd=rnd(70,150);}
   }
@@ -870,7 +883,7 @@ function loadStage(){
   player=newPlayer();player.hp=Math.min(player.maxhp,G.carryHP);player.mp=G.carryMP;
   enemies=[];projs=[];parts=[];items=[];texts=[];fxs=[];spawnQ=[];
   cam={x:0,lock:null,shake:0};
-  G.wave=0;G.inWave=false;G.bossOn=false;G.horseGiven=false;horseRun=null;G.bossDead=false;G.bossDeadT=0;G.stageScore=G.score;G.paused=false;
+  G.wave=0;G.inWave=false;G.bossOn=false;G.horseGiven=false;horseRun=null;G.debutShown=false;G.bossDead=false;G.bossDeadT=0;G.stageScore=G.score;G.paused=false;
   banner={text:S.name,sub:S.sub,t:200};hitstop=0;slowmo=0;flash=0;goArrow=120;
 }
 function startGame(){
@@ -921,6 +934,8 @@ function spawnTick(){
   if(--spawnQ[0].delay<=0){
     const s=spawnQ.shift(),base=cam.lock!==null?cam.lock:cam.x;
     enemies.push(newEnemy(s.type,s.side<0?base-60:base+W+60));
+    const S=STAGES[G.stage],t=ETYPES[s.type];
+    if(S.debut===s.type&&!G.debutShown){G.debutShown=true;banner={text:'새 적 등장 — '+t.nm,sub:t.desc,t:180};}
   }
 }
 function waveCheck(){
@@ -1231,17 +1246,17 @@ function foeFrame(e){
   if(e.st==='wind'||e.st==='draw')return r+'_3';
   if(e.st==='strike')return r+'_4';
   if(e.relT>0)return '1_0';
-  if(e.st==='walk')return FOE_WALK[r][(e.anim/10|0)%2];
+  if(e.st==='walk')return e.fset?[r+'_1',r+'_2'][(e.anim/10|0)%2]:FOE_WALK[r][(e.anim/10|0)%2];
   return r+'_0';
 }
 function drawFoe(e){
   const sx=e.x-cam.x;
   if(e.dead&&e.deadT>55&&(e.deadT>>2)&1)return;
   shadow(sx,e.y,e.type==='captain'?30:24);
-  const fr=foeFrame(e),hp=e.type==='captain'?FOE_H*1.12:FOE_H;
-  if(e.st==='walk'&&!e.dead&&!e.air)sprLegs('foe'+STAGES[G.stage].foe,fr,sx,e.y,e.face,hp,1,e.x*.1);else spr('foe'+STAGES[G.stage].foe,fr,sx,e.y,e.face,hp);
-  if(e.flash>0)spr('w_foe',fr,sx,e.y,e.face,hp,.65);
-  else if((e.st==='wind'||e.st==='draw')&&(e.t>>2)&1)spr('w_foe',fr,sx,e.y,e.face,hp,.3);
+  const fr=foeFrame(e),hp=FOE_H*(e.type==='captain'?1.12:e.sc||1),fs=e.fset||'foe',key=fs+STAGES[G.stage].foe;
+  if(e.st==='walk'&&!e.dead&&!e.air&&!e.fset)sprLegs(key,fr,sx,e.y,e.face,hp,1,e.x*.1);else spr(key,fr,sx,e.y,e.face,hp);   // 새 병사는 걷는 그림이 2장이라 그대로
+  if(e.flash>0)spr('w_'+fs,fr,sx,e.y,e.face,hp,.65);
+  else if((e.st==='wind'||e.st==='draw')&&(e.t>>2)&1)spr('w_'+fs,fr,sx,e.y,e.face,hp,.3);
   if(!e.dead&&e.hp<e.max){const bw=40;R('rgba(0,0,0,.5)',sx-bw/2,e.y-e.h-14,bw,5);R('#e04a3a',sx-bw/2,e.y-e.h-14,bw*e.hp/e.max,5);}
 }
 function R(c,x,y,w,h){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
