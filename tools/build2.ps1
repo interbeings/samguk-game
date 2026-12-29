@@ -9,7 +9,7 @@ $parts += '"guan":{"src":"' + (B64 "$s\guan_atlas.png") + '","h":160,"face":1,"f
 $sets = @(
   @{k='zhangfei'; face=1}, @{k='zhaoyun'; face=1}, @{k='huangzhong'; face=1}, @{k='weiyan'; face=1}, @{k='horse'; face=1}, @{k='horse_bay'; face=1}, @{k='horse_grey'; face=1}, @{k='horse_white'; face=1}, @{k='xfoe'; face=1},
   @{k='foe'; face=1}, @{k='boss1'; face=1}, @{k='boss2'; face=1}, @{k='boss3'; face=1},
-  @{k='boss4'; face=1}, @{k='boss5'; face=1}, @{k='boss6'; face=1}, @{k='b_caoren'; face=1}, @{k='b_lvbu'; face=1}, @{k='b_xiahoudun'; face=1}, @{k='b_xuhuang'; face=1}, @{k='b_zhangliao'; face=1}
+  @{k='boss4'; face=1}, @{k='boss5'; face=1}, @{k='boss6'; face=1}, @{k='b_caoren'; face=1}, @{k='b_lvbu'; face=1}, @{k='b_xiahoudun'; face=1}, @{k='b_xuhuang'; face=1}, @{k='b_zhangliao'; face=1}, @{k='b_pangde'; face=1}, @{k='b_lvmeng'; face=1}, @{k='b_luxun'; face=1}, @{k='b_menghuo'; face=1}, @{k='b_zhurong'; face=1}
 )
 foreach ($e in $sets) {
   $k = $e.k
